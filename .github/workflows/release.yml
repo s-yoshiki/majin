@@ -5,6 +5,15 @@ on:
     tags: ['v*']
   workflow_dispatch:
     inputs:
+      runner:
+        description: Runner for Ubuntu jobs. Automatic runs use Ubicloud by default; set ACTIONS_RUNNER to override them.
+        required: true
+        type: choice
+        options:
+          - ubicloud-standard-2-ubuntu-2204
+          - ubicloud-standard-4-ubuntu-2204
+          - ubuntu-22.04
+        default: ubicloud-standard-2-ubuntu-2204
       tag:
         description: 'Existing tag to build and publish (e.g. v0.2.0)'
         required: true
@@ -20,7 +29,7 @@ jobs:
   # --- Web: one self-contained binary per platform --------------------------
   server:
     name: server (${{ matrix.target }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ startsWith(matrix.os, 'ubuntu-') && (inputs.runner || vars.ACTIONS_RUNNER || 'ubicloud-standard-2-ubuntu-2204') || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -107,7 +116,7 @@ jobs:
   # --- Desktop: platform installers -----------------------------------------
   desktop:
     name: desktop (${{ matrix.label }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ startsWith(matrix.os, 'ubuntu-') && (inputs.runner || vars.ACTIONS_RUNNER || 'ubicloud-standard-2-ubuntu-2204') || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -171,7 +180,7 @@ jobs:
   publish:
     name: Publish release
     needs: [server, desktop]
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner || vars.ACTIONS_RUNNER || 'ubicloud-standard-2' }}
     permissions:
       contents: write
     steps:
